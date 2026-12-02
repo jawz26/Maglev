@@ -37,11 +37,24 @@ object NavRules {
         destinationHost: String?,
         blockedHosts: Set<String>,
         serverRedirect: Boolean,
+        allowed: Boolean = false,
         trustedTap: () -> Boolean,
     ): Boolean =
-        PopupRules.normalizeSite(sourceHost?.removePrefix("www.")) in blockedHosts &&
+        !allowed && redirectHost(sourceHost) in blockedHosts &&
             !RegistrableHost.same(sourceHost, destinationHost) &&
             (serverRedirect || !trustedTap())
+
+    fun allowsRedirect(
+        sourceHost: String?,
+        destinationHost: String?,
+        blockedHosts: Set<String>,
+        allowedPairs: Set<Pair<String, String>>,
+    ): Boolean {
+        val from = redirectHost(sourceHost)
+        return from in blockedHosts && (from to redirectHost(destinationHost)) in allowedPairs
+    }
+
+    private fun redirectHost(host: String?): String = PopupRules.normalizeSite(host?.removePrefix("www."))
 }
 
 /** User activation since the previous history entry. Main thread only. */

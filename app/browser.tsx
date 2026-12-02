@@ -31,6 +31,7 @@ import { TabSwitcher } from '../components/browser/TabSwitcher';
 import { AddressSwipe } from '../components/browser/AddressSwipe';
 import { FindBar, type FindResult } from '../components/browser/FindBar';
 import { SiteSettingsSheet } from '../components/browser/SiteSettingsSheet';
+import { RedirectActionsSheet } from '../components/browser/RedirectActionsSheet';
 import { LinkMenu } from '../components/browser/LinkMenu';
 import { PopupCard } from '../components/browser/PopupCard';
 import { useTabs } from '../components/browser/useTabs';
@@ -75,6 +76,7 @@ import { DOWNLOAD_HELD_ACTION, DOWNLOAD_HELD_NOTICE, FOUND_HINT_MS, foundHintDue
 import { hostAllowed, type PopupRequest, type PopupsState } from '../utils/browser/popups';
 import { hostOf, isAllowedHost, noticeAllowed, siteKey, toBrowserUrl, toggleAllowedHost } from '../utils/browserUrl';
 import { recordPopupBlockStored } from '../utils/browser/popupLog';
+import { redirectFromWebLink, type BlockedRedirect } from '../utils/browser/redirects';
 import { browserSettingsCopy } from '../constants/browserSettingsCopy';
 
 /** The site's pop-up choice in the ⋮ menu: Ask (neither list), Allow (allow list), Block (block list). */
@@ -156,6 +158,9 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const slotOf = (id: string): PageSlotName =>
     !showPages ? 'hidden' : id === activeId ? 'active' : id === prevTab?.id ? 'prev' : id === nextTab?.id ? 'next' : 'hidden';
   const data = getData(activeId);
+  const redirectCopy = browserSettingsCopy.redirects;
+  const blockedRedirect = data.blockedRedirect;
+  const currentRedirect = blockedRedirect && prefs.redirectBlockHosts.includes(blockedRedirect.pair[0]) ? blockedRedirect : null;
   const page = data.page;
   const hasPage = !!tab && !isBlank(tab);
   const view = useCallback((id?: string) => viewRefs.current.get(id ?? activeIdRef.current)?.current ?? null, []);
@@ -228,6 +233,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const [findResult, setFindResult] = useState<FindResult | null>(null);
   const findTab = useRef<string | null>(null);
   const [siteOpen, setSiteOpen] = useState(false);
+  const [redirectOptions, setRedirectOptions] = useState<BlockedRedirect | null>(null);
   const [linkTarget, setLinkTarget] = useState<BrowserLongPressEvent | null>(null);
   const [mediaHit, setMediaHit] = useState<MediaHit | null>(null);
   const [clearSiteOpen, setClearSiteOpen] = useState(false);
@@ -328,6 +334,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
       patch(id, (d) => {
         d.crashed = false;
         d.refused = null;
+        d.blockedRedirect = null;
       });
       if (isBlank(cur)) {
         if (fromLink) linkTabs.current.add(id);
@@ -497,6 +504,18 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
     if (r.request) runRequest(id, r.request);
   }, [setPopups, runRequest, prefs.popupAllowHosts]);
 
+  const openBlockedRedirect = (redirect: BlockedRedirect, remember = false) => {
+    const id = activeIdRef.current;
+    const nativeView = view(id);
+    if (!nativeView || getData(id).blockedRedirect !== redirect) return;
+    setRedirectOptions(null);
+    patch(id, (d) => void (d.blockedRedirect = null));
+    if (remember && !prefs.privateBrowsing) {
+      updateBrowserPrefs((p) => ({ redirectAllowPairs: [...p.redirectAllowPairs, redirect.pair] }));
+    }
+    void nativeView.followRedirect(redirect.url).catch(() => {});
+  };
+
   // ---- back ----
   // Android back: leave a fullscreen video (the view reports canGoBack while one is up), then close the address bar,
   // find in page, the switcher, the long-press menu or the pop-up card, then go back in the page, then close a tab that has an opener, then leave.
@@ -530,13 +549,14 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
     if (!cur) return false;
     const next = backTarget(cur, activeId, !!page?.canGoBack);
     if (next === 'goBack') {
+      patch(activeId, (d) => void (d.blockedRedirect = null));
       view()?.goBack();
       return true;
     }
     if (next === 'leave') return false;
     tabs.close(activeId);
     return true;
-  }, [editing, leaveEditing, findOpen, closeFind, switcherOpen, linkTarget, mediaHit, prompt, popupDismiss, tabs, activeId, page?.canGoBack, view]);
+  }, [editing, leaveEditing, findOpen, closeFind, switcherOpen, linkTarget, mediaHit, prompt, popupDismiss, tabs, activeId, page?.canGoBack, view, patch]);
   useFocusEffect(
     useCallback(() => {
       setViewOwner(instanceId);
@@ -631,6 +651,9 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         if (e.loading) {
           d.crashed = false;
           d.refused = null;
+          if (d.blockedRedirect && popupsApi.normalizeSiteHost(e.url) !== d.blockedRedirect.pair[0]) {
+            d.blockedRedirect = null;
+          }
         }
         skipRecord = d.crashed || d.refused != null;
         if (e.url !== d.lastUrl) {
@@ -712,7 +735,17 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
       // The link and its source site go to the blocked pop-ups log (never in Private browsing). A pop-up refused
       // past the capture cap has no address yet: it is counted, but a row with no link would be useless.
       if (e.url) {
-        recordPopupBlockStored({ sourceUrl: e.sourceUrl, url: e.url, kind: e.kind, at: Date.now() }, getBrowserPrefs().privateBrowsing);
+        recordPopupBlockStored(
+          { sourceUrl: e.sourceUrl, url: e.url, kind: e.kind, at: Date.now(), siteRedirect: e.siteRedirect },
+          getBrowserPrefs().privateBrowsing,
+        );
+        const redirect = e.siteRedirect ? redirectFromWebLink(e.sourceUrl, e.url) : null;
+        if (redirect) {
+          patch(id, (d) => {
+            const prev = d.blockedRedirect;
+            if (prev?.url !== redirect.url || prev.pair[0] !== redirect.pair[0]) d.blockedRedirect = redirect;
+          });
+        }
       }
     },
     onLongPress: (id, e) => {
@@ -1101,6 +1134,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
                     popupAllowHosts={prefs.popupAllowHosts}
                     popupBlockHosts={prefs.popupBlockHosts}
                     redirectBlockHosts={prefs.redirectBlockHosts}
+                    redirectAllowPairs={prefs.redirectAllowPairs}
                     blockThirdPartyCookies={prefs.blockThirdPartyCookies}
                     httpsFirst={prefs.httpsFirst}
                     pullToRefresh
@@ -1192,7 +1226,21 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
             />
           </View>
         ) : null}
-        {hintShown ? (
+        {currentRedirect && !editing && !data.refused && !data.crashed ? (
+          <View style={styles.redirectBanner}>
+            <Banner
+              tone="neutral"
+              title={redirectCopy.blocked(currentRedirect.pair[1])}
+              actionLabel={redirectCopy.openOnce}
+              onAction={() => openBlockedRedirect(currentRedirect)}
+              extraAction={prefs.privateBrowsing ? undefined : (
+                <Button label={redirectCopy.options} variant="ghost" onPress={() => setRedirectOptions(currentRedirect)} />
+              )}
+              onDismiss={() => patch(activeId, (d) => void (d.blockedRedirect = null))}
+            />
+          </View>
+        ) : null}
+        {hintShown && !currentRedirect ? (
           <View style={styles.hint} pointerEvents="none" accessibilityLiveRegion="polite">
             <Text style={styles.hintText}>{foundHintText(found.length)}</Text>
           </View>
@@ -1245,6 +1293,12 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         onShowFound={() => setTrayOpen(true)}
         onDownloadPage={(u) => router.push({ pathname: '/add-download', params: { url: u } })}
         onLinkOptions={(href) => afterSheetCloses(() => setLinkTarget({ kind: 'link', url: href, imageUrl: null, text: null }))}
+      />
+      <RedirectActionsSheet
+        redirect={currentRedirect === redirectOptions ? redirectOptions : null}
+        onClose={() => setRedirectOptions(null)}
+        onOpen={() => { if (currentRedirect) openBlockedRedirect(currentRedirect); }}
+        onAllow={prefs.privateBrowsing ? undefined : () => { if (currentRedirect) openBlockedRedirect(currentRedirect, true); }}
       />
       <PopupCard prompt={prompt} onAllowOnce={popupOpen} onBlock={popupBlock} onAlwaysAllow={popupAlways} onDismiss={popupDismiss} />
 
@@ -1460,6 +1514,7 @@ const makeStyles = (c: ThemeColors) =>
     dialogBody: { ...type.body, color: c.textMuted },
     body: { flex: 1 },
     web: { flex: 1 },
+    redirectBanner: { position: 'absolute', left: spacing.md, right: spacing.md, bottom: touch.min + spacing.xxl },
     floating: { position: 'absolute', left: spacing.md, right: spacing.md, top: spacing.md },
     crashed: { ...StyleSheet.absoluteFill, backgroundColor: c.bg, justifyContent: 'center' },
     // Floats over the page, bottom-right. The body already ends at the tab bar and the safe area, so 12 px from the edges is enough.

@@ -31,7 +31,7 @@ async function main() {
   const { SETTINGS_INDEX, searchSettings, SYNONYM_GROUPS } = await import(pathToFileURL(indexPath).href);
 
   // Pages: every app/settings/*.tsx except redirects and host-parameterized detail screens must have at least one entry.
-  const paramPages = new Set(["browser-blocked-popups-site"]);
+  const paramPages = new Set(["browser-blocked-popups-site", "browser-redirect-site"]);
   const settingsDir = path.join(root, "app/settings");
   const pages = fs
     .readdirSync(settingsDir)
@@ -298,6 +298,11 @@ async function main() {
     searchSettings("speed", tierIndex)
       .map((e) => e.id)
       .join(","),
+  );
+  check(
+    "'redirect exceptions' finds the per-site manager",
+    top("redirect exceptions", 3).includes("browser-redirect-sites"),
+    top("redirect exceptions", 3).join(","),
   );
   check(
     "rank: 'clear history' puts the shorter exact title first",

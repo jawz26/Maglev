@@ -6,6 +6,7 @@
 import type { BrowserPageEvent, FoundItem } from 'maglev-engine';
 import { emptyPopups, type PopupsState } from './popups.ts';
 import type { FoundHintState } from './hardening.ts';
+import type { BlockedRedirect } from './redirects.ts';
 
 /** What the screen knows about one tab. */
 export type TabData = {
@@ -14,6 +15,7 @@ export type TabData = {
   // Remove and Clear only hide ids: the view keeps its tracker, so a re-requested file stays hidden.
   dismissed: ReadonlySet<string>;
   blocked: number;
+  blockedRedirect: BlockedRedirect | null;
   crashed: boolean;
   refused: 'ssl' | 'local' | null;
   lastUrl: string;
@@ -22,7 +24,7 @@ export type TabData = {
   hint: FoundHintState;
 };
 
-const newTabData = (): TabData => ({ page: null, found: [], dismissed: new Set(), blocked: 0, crashed: false, refused: null, lastUrl: '', notes: new Set(), hint: 'idle' });
+const newTabData = (): TabData => ({ page: null, found: [], dismissed: new Set(), blocked: 0, blockedRedirect: null, crashed: false, refused: null, lastUrl: '', notes: new Set(), hint: 'idle' });
 
 export const tabData = new Map<string, TabData>();
 /** The address each view loaded when it mounted. It never follows the page. */

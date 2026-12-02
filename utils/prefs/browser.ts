@@ -6,6 +6,7 @@ import { useSyncExternalStore } from 'react';
 import { kvGet, kvSet } from './kv.ts';
 import { SEARCH_ENGINES, type SearchEngine } from '../browserUrl.ts';
 import { normalizeSiteHost } from '../browser/popups.ts';
+import { normalizeRedirectPairs, type RedirectPair } from '../browser/redirects.ts';
 
 export { toBrowserUrl, SEARCH_ENGINES } from '../browserUrl.ts';
 export type { SearchEngine, BrowserTarget } from '../browserUrl.ts';
@@ -40,6 +41,7 @@ export interface BrowserPrefs {
   popupBlockHosts: string[];
   /** Sites blocked from sending automatic redirects to other sites, matched by normalized host. */
   redirectBlockHosts: string[];
+  redirectAllowPairs: RedirectPair[];
   /** Page text size in percent. Always one of the values `normalizeTextZoom` returns. */
   browserTextZoom: number;
   /**
@@ -101,6 +103,7 @@ export function defaultBrowserPrefs(): BrowserPrefs {
     popupAllowHosts: [],
     popupBlockHosts: [],
     redirectBlockHosts: [],
+    redirectAllowPairs: [],
     browserTextZoom: TEXT_ZOOM_DEFAULT,
     privateBrowsing: false,
     darkPages: true,
@@ -125,6 +128,7 @@ function normalizeSiteList(v: unknown): string[] {
 export function normalizeBrowserPrefs(raw: unknown): BrowserPrefs {
   const d = defaultBrowserPrefs();
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const redirectBlockHosts = normalizeSiteList(o.redirectBlockHosts);
   const urls = strings(o.blocklistUrls).filter((u) => /^https:\/\/\S+$/i.test(u));
   return {
     adBlock: o.adBlock !== false,
@@ -139,7 +143,8 @@ export function normalizeBrowserPrefs(raw: unknown): BrowserPrefs {
     popupPolicy: POPUP_POLICIES.includes(o.popupPolicy as PopupPolicy) ? (o.popupPolicy as PopupPolicy) : 'ask',
     popupAllowHosts: normalizeSiteList(o.popupAllowHosts),
     popupBlockHosts: normalizeSiteList(o.popupBlockHosts),
-    redirectBlockHosts: normalizeSiteList(o.redirectBlockHosts),
+    redirectBlockHosts,
+    redirectAllowPairs: normalizeRedirectPairs(o.redirectAllowPairs, redirectBlockHosts),
     browserTextZoom: normalizeTextZoom(o.browserTextZoom),
     privateBrowsing: o.privateBrowsing === true,
     darkPages: o.darkPages !== false,

@@ -23,6 +23,7 @@ require('node:module').registerHooks({
   },
 });
 const h = require('../utils/browser/hardening.ts');
+const redirects = require('../utils/browser/redirects.ts');
 
 // ---- 1. downloads ----
 check('no tap, no user load: not asked for', h.downloadTapped(null, 0, false) === false);
@@ -129,12 +130,29 @@ const browserProps = read('modules/maglev-engine/src/MaglevBrowser.tsx');
 const tab = read('components/browser/TabWebView.tsx');
 const browserModule = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt');
 check('redirect switch: saved preferences tolerate older data and reach the native view',
-  /redirectBlockHosts: normalizeSiteList\(o.redirectBlockHosts\)/.test(browserPrefs) &&
+  /const redirectBlockHosts = normalizeSiteList\(o.redirectBlockHosts\)/.test(browserPrefs) &&
   /redirectBlockHosts=\{prefs.redirectBlockHosts\}/.test(screen) && /redirectBlockHosts=\{redirectBlockHosts\}/.test(tab) &&
   /redirectBlockHosts\?: string\[\]/.test(browserProps) && browserModule.includes('Prop("redirectBlockHosts")'));
 check('redirect switch: Kotlin checks the policy in the main-frame callback and emits the blocked event',
   /override fun shouldOverrideUrlLoading[\s\S]+?NavRules\.blocksRedirect/.test(view) &&
   /NavRules\.blocksRedirect[\s\S]{0,600}emitBlocked\([^\n]+"redirect"/.test(view));
+check('redirect exceptions: old or malformed data has no pairs and stored pairs are exact, normalized and unique',
+  eq(redirects.normalizeRedirectPairs(undefined, ['iana.org']), []) &&
+  eq(redirects.normalizeRedirectPairs([
+    ['www.iana.org', 'www.rfc-editor.org'], ['iana.org', 'm.rfc-editor.org'],
+    ['elsewhere.test', 'rfc-editor.org'], ['iana.org', 'iana.org'], ['iana.org', 1],
+  ], ['iana.org']), [['iana.org', 'rfc-editor.org']]));
+check('redirect exceptions: removing the source removes its saved pairs',
+  eq(redirects.normalizeRedirectPairs([['iana.org', 'rfc-editor.org']], []), []));
+check('redirect exceptions: blocked actions require an HTTP(S) target and a different host',
+  eq(redirects.redirectFromWebLink('https://www.iana.org/go/rfc2606', 'https://www.rfc-editor.org/info/rfc2606/'),
+    { url: 'https://www.rfc-editor.org/info/rfc2606/', pair: ['iana.org', 'rfc-editor.org'] }) &&
+  redirects.redirectFromWebLink('iana.org', 'intent://rfc-editor.org') === null &&
+  redirects.redirectFromWebLink('iana.org', 'https://m.iana.org/domains') === null);
+check('redirect exceptions: preferences reach the active and background native tabs',
+  /redirectAllowPairs: normalizeRedirectPairs/.test(browserPrefs) &&
+  /redirectAllowPairs=\{prefs.redirectAllowPairs\}/.test(screen) && /redirectAllowPairs=\{redirectAllowPairs\}/.test(tab) &&
+  browserProps.includes('redirectAllowPairs?:') && browserModule.includes('Prop("redirectAllowPairs")'));
 check('no mock browser engine emits download requests', !/onDownloadRequest|BrowserDownloadRequest/.test(read('modules/maglev-engine/src/MaglevMockEngine.ts')));
 
 // ---- 4. mining list ----

@@ -757,7 +757,7 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     "Sites with redirects blocked",
     "browser-blocking",
     "Browser · Blocking",
-    ["redirect", "automatic redirects", "block redirects", "stop redirecting", "site settings", "redirect block list"],
+    ["redirect", "automatic redirects", "block redirects", "stop redirecting", "site settings", "redirect block list", "allowed destinations", "redirect exceptions"],
     "Pop-ups and redirects",
   ),
   e(

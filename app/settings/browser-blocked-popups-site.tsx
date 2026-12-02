@@ -13,6 +13,10 @@ import { relativeTime } from '../../utils/feeds';
 import { addSiteHost, normalizeSiteHost, removeSiteHost } from '../../utils/browser/popups';
 import { clearPopupSite, loadPopupLog, savePopupLog, type PopupLog } from '../../utils/browser/popupLog';
 import { useBrowserPrefs } from '../../utils/prefs/browser';
+import { RedirectActionsSheet } from '../../components/browser/RedirectActionsSheet';
+import { afterSheetCloses } from '../../components/browser/FloatingSheet';
+import { openBrowser } from '../../utils/browser/openBrowser';
+import { redirectFromWebLink, type BlockedRedirect } from '../../utils/browser/redirects';
 
 const copy = browserSettingsCopy.blockedPopups;
 
@@ -29,6 +33,7 @@ export default function BrowserBlockedPopupsSite() {
   const host = normalizeSiteHost(typeof params.host === 'string' ? params.host : '');
   const [prefs, setPrefs] = useBrowserPrefs();
   const [log, setLog] = useState<PopupLog>(() => loadPopupLog());
+  const [redirect, setRedirect] = useState<BlockedRedirect | null>(null);
   useFocusEffect(useCallback(() => setLog(loadPopupLog()), []));
 
   const site = log[host];
@@ -46,6 +51,16 @@ export default function BrowserBlockedPopupsSite() {
       haptic('fail');
     }
   };
+
+  const openRedirect = (target: BlockedRedirect, remember = false) => {
+    if (remember && !prefs.privateBrowsing) {
+      setPrefs((p) => ({ redirectAllowPairs: [...p.redirectAllowPairs, target.pair] }));
+    }
+    setRedirect(null);
+    afterSheetCloses(() => openBrowser(router, { url: target.url, source: 'link' }));
+  };
+  const canRemember = redirect && !prefs.privateBrowsing && prefs.redirectBlockHosts.includes(host) &&
+    !prefs.redirectAllowPairs.some(([from, to]) => from === host && to === redirect.pair[1]);
 
   const unblock = () => {
     haptic('tap');
@@ -77,27 +92,30 @@ export default function BrowserBlockedPopupsSite() {
         <EmptyBlock icon="shield" title={copy.siteEmpty.title} body={copy.siteEmpty.body} />
       ) : (
         <>
-          <Text style={s.hint}>{copy.copyHint}</Text>
+          <Text style={s.hint}>{items.some((item) => item.siteRedirect) ? copy.redirectHint : copy.copyHint}</Text>
           <Card>
-            {items.map((item, i) => (
-              <Pressable
-                key={`${item.at}-${i}`}
-                style={s.item}
-                accessibilityRole="button"
-                accessibilityLabel={item.url}
-                accessibilityHint="Copies this link"
-                onPress={() => void copyLink(item.url)}
-                onLongPress={() => void copyLink(item.url)}
-                delayLongPress={400}
-              >
-                <Text style={s.url} numberOfLines={2}>
-                  {item.url}
-                </Text>
-                <Text style={s.meta}>
-                  {copy.kinds[item.kind] ?? copy.kinds.window} · {relativeTime(item.at, now)}
-                </Text>
-              </Pressable>
-            ))}
+            {items.map((item, i) => {
+              const blocked = item.siteRedirect ? redirectFromWebLink(host, item.url) : null;
+              return (
+                <Pressable
+                  key={`${item.at}-${i}`}
+                  style={s.item}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.url}
+                  accessibilityHint={blocked ? "Shows redirect options" : "Copies this link"}
+                  onPress={blocked ? () => setRedirect(blocked) : () => void copyLink(item.url)}
+                  onLongPress={() => void copyLink(item.url)}
+                  delayLongPress={400}
+                >
+                  <Text style={s.url} numberOfLines={2}>
+                    {item.url}
+                  </Text>
+                  <Text style={s.meta}>
+                    {copy.kinds[item.kind] ?? copy.kinds.window} · {relativeTime(item.at, now)}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </Card>
         </>
       )}
@@ -122,6 +140,16 @@ export default function BrowserBlockedPopupsSite() {
           </>
         ) : null}
       </View>
+      <RedirectActionsSheet
+        redirect={redirect}
+        onClose={() => setRedirect(null)}
+        onOpen={() => { if (redirect) openRedirect(redirect); }}
+        onAllow={canRemember ? () => openRedirect(redirect, true) : undefined}
+        onCopy={redirect ? () => {
+          setRedirect(null);
+          void copyLink(redirect.url);
+        } : undefined}
+      />
     </SettingsPage>
   );
 }

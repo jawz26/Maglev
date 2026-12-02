@@ -7,7 +7,7 @@ import { visibleTabs } from '../../components/tabs/tabPrefs.ts';
 import { getTabPrefs } from '../../components/tabs/tabPrefsStore.ts';
 
 /** `newTab` always opens the url in a new tab, even when the current tab is blank. */
-export type OpenBrowserParams = { url?: string; newTab?: boolean };
+export type OpenBrowserParams = { url?: string; newTab?: boolean; source?: 'link' };
 export type OpenBrowserMode = 'push' | 'replace' | 'dismissTo';
 
 /** The slice of the expo-router `router` this needs. */
@@ -31,6 +31,7 @@ export function openBrowser(router: BrowserRouter, params?: OpenBrowserParams, m
     // A fresh `open` value each time, so opening the same address again still reaches the mounted screen.
     clean.open = `${Date.now().toString(36)}-${++openCounter}`;
     if (params?.newTab && clean.url) clean.newTab = '1';
+    if (params?.source && clean.url) clean.source = params.source;
   }
   if (browseTabShown()) {
     router.navigate(has ? { pathname: '/browse', params: clean } : '/browse');
