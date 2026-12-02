@@ -22,6 +22,8 @@ export interface HostListAction {
 
 export interface HostListProps {
   hosts: string[];
+  /** Show the search field. Small lists can omit it. */
+  searchable?: boolean;
   /** Shown instead of the list (and the search field) when there are no hosts. */
   empty: { icon: PixelIconName; title: string; body?: string };
   /** Accessibility label of one host's remove button. Needed with `onRemove`. */
@@ -39,29 +41,31 @@ export interface HostListProps {
 }
 
 /** A site list with a search field on top. Filters as you type; "No sites match" when nothing fits. */
-export function HostList({ hosts, empty, removeLabel, onRemove, action, subtitle, onOpen, matches }: HostListProps) {
+export function HostList({ hosts, searchable = true, empty, removeLabel, onRemove, action, subtitle, onOpen, matches }: HostListProps) {
   const { colors } = useTheme();
   const s = useMemo(() => makeStyles(colors), [colors]);
   const [query, setQuery] = useState('');
-  const shown = useMemo(() => filterHosts(hosts, query, matches), [hosts, query, matches]);
+  const shown = useMemo(() => filterHosts(hosts, searchable ? query : '', matches), [hosts, query, matches, searchable]);
 
   if (hosts.length === 0) return <EmptyBlock icon={empty.icon} title={empty.title} body={empty.body} />;
 
   return (
     <>
-      <TextField
-        leadingIcon="search"
-        clearable
-        clearLabel="Clear search"
-        size="lg"
-        value={query}
-        onChangeText={setQuery}
-        placeholder={browserSettingsCopy.sites.search}
-        autoCapitalize="none"
-        autoCorrect={false}
-        returnKeyType="search"
-        accessibilityLabel={browserSettingsCopy.sites.search}
-      />
+      {searchable ? (
+        <TextField
+          leadingIcon="search"
+          clearable
+          clearLabel="Clear search"
+          size="lg"
+          value={query}
+          onChangeText={setQuery}
+          placeholder={browserSettingsCopy.sites.search}
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType="search"
+          accessibilityLabel={browserSettingsCopy.sites.search}
+        />
+      ) : null}
       {shown.length === 0 ? (
         <EmptyBlock icon="search" title={browserSettingsCopy.sites.noMatch} body={browserSettingsCopy.sites.noMatchBody} />
       ) : (

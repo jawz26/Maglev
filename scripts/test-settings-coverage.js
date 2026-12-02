@@ -38,6 +38,10 @@ const ALLOW = {
   "backup: copy.parts[part]": "restore parts, indexed as 'What to restore' entries",
   "browser-blocking: c.title": "pop-up choices, indexed as Ask, Block, Allow",
   "browser-privacy: copy.ranges[r]": "time ranges inside the Clear data sheet",
+  "browser-redirect-site: destination": "one row per allowed redirect destination, found through Sites with redirects blocked",
+  "browser-blocked-popups-site: Open once": "action on one blocked link",
+  "browser-blocked-popups-site: Always allow from this site": "action on one blocked link, managed through Sites with redirects blocked",
+  "browser-blocked-popups-site: Copy link": "action on one blocked link",
 };
 // Row component props that hold a user-facing label.
 const LABEL_PROP = { ListRow: "title", ChipGroup: "label" };

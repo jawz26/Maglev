@@ -82,10 +82,10 @@ export type BrowserNewWindowEvent = { url: string; gesture: boolean };
 /** The policy is `ask` and something the user didn't tap for wants to run. Nothing has happened yet. */
 export type BrowserPopupRequestEvent = { url: string; kind: PopupKind; sourceUrl: string };
 /**
- * Refused under `block`, by the block list, or by the always-refuse rules. Count it and log it; never show a notice here.
+ * Refused by a browser rule. Count and log it. A per-site redirect may also be opened by the user.
  * `sourceUrl` is the page that tried to open `url`. `url` is '' when the view could not learn it.
  */
-export type BrowserPopupBlockedEvent = { url: string; kind: PopupKind; sourceUrl: string };
+export type BrowserPopupBlockedEvent = { url: string; kind: PopupKind; sourceUrl: string; siteRedirect?: boolean };
 /** A long press on a link or an image. `url` is an absolute http(s) address or `magnet:`; `imageUrl` an absolute http(s) address. */
 export type BrowserLongPressEvent = {
   kind: 'link' | 'image' | 'imageLink';
@@ -122,6 +122,7 @@ export type MaglevBrowserProps = {
   popupBlockHosts?: string[];
   /** Sites blocked from sending automatic redirects to other sites. */
   redirectBlockHosts?: string[];
+  redirectAllowPairs?: [string, string][];
   adBlock?: boolean;
   allowAdsHosts?: string[];
   desktopMode?: boolean;
@@ -198,6 +199,7 @@ type NativeProps = {
   popupAllowHosts?: string[];
   popupBlockHosts?: string[];
   redirectBlockHosts?: string[];
+  redirectAllowPairs?: [string, string][];
   adBlock?: boolean;
   allowAdsHosts?: string[];
   desktopMode?: boolean;

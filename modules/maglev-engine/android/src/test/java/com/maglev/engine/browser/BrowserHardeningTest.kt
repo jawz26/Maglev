@@ -42,6 +42,19 @@ class BrowserHardeningTest {
         assertTrue(NavRules.blocksRedirect(HttpsFirst.hostOf("http://[::1]/"), "elsewhere.test", setOf("::1"), true, unexpectedTapCheck))
     }
 
+    @Test fun redirectExceptionMatchesOnlyTheSavedPairWhileBlockingIsOn() {
+        val blocked = setOf("iana.org", "elsewhere.test")
+        val pairs = setOf("iana.org" to "rfc-editor.org")
+        assertTrue(NavRules.allowsRedirect("www.iana.org", "m.rfc-editor.org", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("iana.org", "child.rfc-editor.org", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("elsewhere.test", "rfc-editor.org", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("iana.org", "rfc-editor.org", emptySet(), pairs))
+        for (server in listOf(true, false)) {
+            assertFalse(NavRules.blocksRedirect("iana.org", "rfc-editor.org", blocked, server, allowed = true) { false })
+            assertTrue(NavRules.blocksRedirect("iana.org", "another.test", blocked, server) { false })
+        }
+    }
+
     // ---- back ----
     @Test fun backLandsOnTheNearestUserEntry() {
         assertEquals(2, BackRules.steps(listOf(true, true, false, false), 3))

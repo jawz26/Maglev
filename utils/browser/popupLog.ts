@@ -14,12 +14,12 @@ export const POPUP_LOG_MAX_SITES = 500;
 /** Items older than this are dropped on load and on every write. */
 export const POPUP_LOG_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 
-export type PopupLogItem = { url: string; kind: string; at: number };
+export type PopupLogItem = { url: string; kind: string; at: number; siteRedirect?: boolean };
 export type PopupLogSite = { blocked: number; last: number; items: PopupLogItem[] };
 /** Keyed by the page's site host in normalised form (see normalizeSiteHost). */
 export type PopupLog = Record<string, PopupLogSite>;
 
-export type PopupLogEntry = { sourceUrl: string; url: string; kind: string; at: number };
+export type PopupLogEntry = PopupLogItem & { sourceUrl: string };
 
 /** Drops items older than 90 days (relative to `now`), then sites with no items left, then the oldest sites over the cap. */
 export function prunePopupLog(log: PopupLog, now: number): PopupLog {
@@ -45,7 +45,7 @@ export function parsePopupLog(raw: unknown, now: number): PopupLog {
     const items: PopupLogItem[] = Array.isArray(v.items)
       ? v.items
           .filter((i): i is PopupLogItem => !!i && typeof i === 'object' && typeof (i as PopupLogItem).url === 'string' && typeof (i as PopupLogItem).kind === 'string' && Number.isFinite((i as PopupLogItem).at))
-          .map((i) => ({ url: i.url, kind: i.kind, at: i.at }))
+          .map((i) => ({ url: i.url, kind: i.kind, at: i.at, ...(i.siteRedirect === true ? { siteRedirect: true } : {}) }))
       : [];
     const blocked = typeof v.blocked === 'number' && Number.isFinite(v.blocked) && v.blocked >= 0 ? Math.floor(v.blocked) : 0;
     const last = typeof v.last === 'number' && Number.isFinite(v.last) ? v.last : 0;
@@ -69,7 +69,7 @@ export function recordPopupBlock(log: PopupLog, entry: PopupLogEntry, opts: { pr
   const host = normalizeSiteHost(entry.sourceUrl);
   if (!host) return log;
   const cur = log[host] ?? { blocked: 0, last: 0, items: [] };
-  const item: PopupLogItem = { url: entry.url, kind: entry.kind, at: entry.at };
+  const item: PopupLogItem = { url: entry.url, kind: entry.kind, at: entry.at, ...(entry.siteRedirect ? { siteRedirect: true } : {}) };
   const site: PopupLogSite = {
     blocked: cur.blocked + 1,
     last: Math.max(cur.last, entry.at),
