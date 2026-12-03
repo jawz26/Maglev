@@ -190,6 +190,8 @@ The browser view takes an optional `redirectBlockHosts: string[]` prop, defaulti
 
 For top-level HTTP and HTTPS navigations reported by Android WebView, the switch blocks a move to another site when the configured site sends an HTTP redirect or starts the navigation without a trusted tap. The existing browser rules handle direct taps, same-site moves, and unlisted sites. When this switch stops a navigation, the view emits `onPopupBlocked` with `kind: redirect`, the sending page as its source, and `siteRedirect: { canOpenOnce: boolean }`. For a blocked GET, the browser can call `followRedirect(url)` for that destination. Later hops are evaluated independently. A private tab holds the event only in memory. Turning the switch off returns that site to the existing rules immediately.
 
+The optional `redirectAllowPairs: [string, string][]` prop lets an opted-in site keep redirects between the two saved hosts. The pair is directional and each later hop is evaluated independently. The browser removes stored pairs for a site when its redirect switch is off. Private browsing applies existing pairs and offers Open once for blocked GETs.
+
 ## Events
 
 | Event | Payload | When |

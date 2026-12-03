@@ -793,6 +793,13 @@ export const SETTINGS_INDEX: SettingEntry[] = [
     ["block redirects", "automatic jumps", "site settings"],
   ),
   e(
+    "browser-site-redirect-destination",
+    "Add destination",
+    "browser-redirect-sites",
+    "Browser · Sites with their own setting",
+    ["allow redirect", "redirect exceptions", "allowed redirect destinations"],
+  ),
+  e(
     "browser-site-popup-control",
     "Pop-ups",
     "browser-redirect-sites",

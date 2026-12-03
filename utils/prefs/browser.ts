@@ -7,6 +7,7 @@ import { kvGet, kvSet } from './kv.ts';
 import { SEARCH_ENGINES, type SearchEngine } from '../browserUrl.ts';
 import { normalizeSiteHost } from '../browser/popups.ts';
 import { redirectSiteKey } from '../browser/siteRules.ts';
+import { normalizeRedirectPairs, type RedirectPair } from '../browser/redirects.ts';
 import { DEFAULT_FILTER_LISTS, STEVENBLACK_URL, migrateBlocklistUrls } from '../filters/catalog.ts';
 
 export { toBrowserUrl, SEARCH_ENGINES } from '../browserUrl.ts';
@@ -44,6 +45,7 @@ export interface BrowserPrefs {
   popupBlockHosts: string[];
   /** Sites blocked from sending automatic redirects to other sites, matched by site key. */
   redirectBlockHosts: string[];
+  redirectAllowPairs: RedirectPair[];
   /** Page text size in percent. Always one of the values `normalizeTextZoom` returns. */
   browserTextZoom: number;
   /**
@@ -106,6 +108,7 @@ export function defaultBrowserPrefs(): BrowserPrefs {
     popupAllowHosts: [],
     popupBlockHosts: [],
     redirectBlockHosts: [],
+    redirectAllowPairs: [],
     browserTextZoom: TEXT_ZOOM_DEFAULT,
     privateBrowsing: false,
     darkPages: true,
@@ -130,6 +133,7 @@ function normalizeSiteList(v: unknown): string[] {
 export function normalizeBrowserPrefs(raw: unknown): BrowserPrefs {
   const d = defaultBrowserPrefs();
   const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const redirectBlockHosts = [...new Set(strings(o.redirectBlockHosts).map(redirectSiteKey).filter(Boolean))];
   // Saved by 1.3 or older: the list addresses become filter lists, once (the old field is not written back).
   const lists = Array.isArray(o.filterLists)
     ? { filterLists: [...new Set(strings(o.filterLists))], customLists: [...new Set(strings(o.customLists).filter((u) => /^https:\/\/\S+$/i.test(u)))] }
@@ -149,7 +153,8 @@ export function normalizeBrowserPrefs(raw: unknown): BrowserPrefs {
     popupPolicy: POPUP_POLICIES.includes(o.popupPolicy as PopupPolicy) ? (o.popupPolicy as PopupPolicy) : 'ask',
     popupAllowHosts: normalizeSiteList(o.popupAllowHosts),
     popupBlockHosts: normalizeSiteList(o.popupBlockHosts),
-    redirectBlockHosts: [...new Set(strings(o.redirectBlockHosts).map(redirectSiteKey).filter(Boolean))],
+    redirectBlockHosts,
+    redirectAllowPairs: normalizeRedirectPairs(o.redirectAllowPairs, redirectBlockHosts),
     browserTextZoom: normalizeTextZoom(o.browserTextZoom),
     privateBrowsing: o.privateBrowsing === true,
     darkPages: o.darkPages !== false,

@@ -42,6 +42,23 @@ object NavRules {
         RegistrableHost.siteOf(sourceHost) in blockedHosts &&
             !RegistrableHost.sameSite(sourceHost, destinationHost) &&
             (serverRedirect || !trustedTap())
+
+    fun allowsRedirect(
+        sourceHost: String?,
+        destinationHost: String?,
+        blockedSites: Set<String>,
+        pairs: Set<Pair<String, String>>,
+    ): Boolean {
+        val source = redirectPairHost(sourceHost)
+        val destination = redirectPairHost(destinationHost)
+        return RegistrableHost.siteOf(sourceHost) in blockedSites && (source to destination) in pairs
+    }
+
+    private fun redirectPairHost(host: String?): String {
+        val name = host?.trim()?.lowercase()?.trimEnd('.') ?: return ""
+        if (RegistrableHost.siteOf(name) != RegistrableHost.of(name)) return name
+        return PopupRules.normalizeSite(name.removePrefix("www."))
+    }
 }
 
 /** User activation since the previous history entry. Main thread only. */

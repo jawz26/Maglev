@@ -51,6 +51,18 @@ class BrowserHardeningTest {
         assertFalse(NavRules.blocksRedirect("bob.github.io", "elsewhere.test", blocked, true, noTap))
     }
 
+    @Test fun savedRedirectOnlyMatchesItsSendingAndReceivingHost() {
+        val blocked = setOf("example.com", "idp.test", "www.github.io")
+        val pairs = setOf("go.example.com" to "idp.test", "www.github.io" to "idp.test")
+        assertTrue(NavRules.allowsRedirect("go.example.com", "idp.test", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("example.com", "idp.test", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("go.example.com", "sibling.idp.test", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("idp.test", "example.com", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("go.example.com", "idp.test", emptySet(), pairs))
+        assertTrue(NavRules.allowsRedirect("www.github.io", "idp.test", blocked, pairs))
+        assertFalse(NavRules.allowsRedirect("github.io", "idp.test", blocked, pairs))
+    }
+
     // ---- back ----
     @Test fun backLandsOnTheNearestUserEntry() {
         assertEquals(2, BackRules.steps(listOf(true, true, false, false), 3))

@@ -9,3 +9,5 @@ The switch is off by default. Turning it on blocks automatic cross-site hops fro
 | OpenOnce | `followRedirect` loads the blocked GET address. The next hop still goes through the normal checks. |
 
 The model distinguishes hosts from sites and advances the current host only when a hop is allowed. `AllowsServer.cfg` gives a server hop the earlier tap's permission and fails the block rule. `MatchesHost.cfg` uses exact host matching and fails on a subdomain. The model leaves URL parsing, Android's callback details and the existing pop-up controls to their own checks.
+
+Saved exceptions cover a single exact sending and receiving host pair. Removing a site rule drops its pairs. Open once keeps the saved list unchanged.

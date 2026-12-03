@@ -59,6 +59,7 @@ import { isVideoPageUrl, isVideoSiteUrl } from '../utils/videoSites';
 import { activeTab, backTarget, getTab, isBlank, liveTabs, switcherOrder } from '../utils/browser/tabs';
 import * as popupsApi from '../utils/browser/popups';
 import { redirectSiteKey, setRedirectBlock } from '../utils/browser/siteRules';
+import { redirectPair } from '../utils/browser/redirects';
 import {
   getPopups,
   getTabData,
@@ -884,11 +885,16 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const attempt = data.blockedRedirect;
   const currentRedirect = attempt && !data.crashed && !data.refused &&
     prefs.redirectBlockHosts.includes(redirectSiteKey(attempt.sourceUrl)) ? attempt : undefined;
-  const openRedirectOnce = () => {
+  const currentPair = currentRedirect?.canOpenOnce ? redirectPair(currentRedirect.sourceUrl, currentRedirect.url) : null;
+  const openRedirectOnce = (save = false) => {
     if (!currentRedirect?.canOpenOnce || activeIdRef.current !== activeId ||
         getData(activeId).blockedRedirect !== currentRedirect) return;
     const nativeView = view(activeId);
     if (!nativeView) return;
+    if (save) {
+      if (!currentPair || getBrowserPrefs().privateBrowsing) return;
+      updateBrowserPrefs((p) => ({ redirectAllowPairs: [...p.redirectAllowPairs, currentPair] }));
+    }
     patch(activeId, (d) => { d.blockedRedirect = undefined; });
     setSiteOpen(false);
     void nativeView.followRedirect(currentRedirect.url).catch(() => {});
@@ -1175,6 +1181,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
                     popupAllowHosts={prefs.popupAllowHosts}
                     popupBlockHosts={prefs.popupBlockHosts}
                     redirectBlockHosts={prefs.redirectBlockHosts}
+                    redirectAllowPairs={prefs.redirectAllowPairs}
                     blockThirdPartyCookies={prefs.blockThirdPartyCookies}
                     httpsFirst={prefs.httpsFirst}
                     pullToRefresh
@@ -1463,7 +1470,8 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         host={pageHost || (currentRedirect ? hostOf(currentRedirect.sourceUrl) : '')}
         secure={page?.url ? !!page.secure : undefined}
         blockedRedirectHost={currentRedirect ? hostOf(currentRedirect.url) : undefined}
-        onOpenRedirect={currentRedirect?.canOpenOnce ? openRedirectOnce : undefined}
+        onOpenRedirect={currentRedirect?.canOpenOnce ? () => openRedirectOnce() : undefined}
+        onAllowRedirect={currentPair && !prefs.privateBrowsing ? () => openRedirectOnce(true) : undefined}
         adBlockOn={prefs.adBlock}
         adsAllowed={allowedHere}
         adsBlockedCount={blocked}

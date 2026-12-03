@@ -40,6 +40,19 @@ check('redirect settings group subdomains without grouping unrelated hosting ten
 check('clearing a redirect rule only clears the selected site',
   eq(setRedirectBlock(['alice.github.io', 'bob.github.io'], 'alice.github.io', false), ['bob.github.io']));
 
+const { normalizeRedirectPairs } = require('../utils/browser/redirects.ts');
+check('redirect exceptions keep exact sending subdomains and drop pairs for sites with the switch off',
+  eq(normalizeRedirectPairs([
+    ['https://go.example.com/login', 'https://idp.test/start'],
+    ['GO.EXAMPLE.COM', 'idp.test'],
+    ['example.com', 'idp.test'],
+    ['another.test', 'idp.test'],
+    ['go.example.com', 'same.example.com'],
+  ], ['example.com']), [['go.example.com', 'idp.test'], ['example.com', 'idp.test']]));
+check('redirect exception normalization keeps a shared hosting tenant exact',
+  eq(normalizeRedirectPairs([['www.github.io', 'elsewhere.test']], ['www.github.io']),
+    [['www.github.io', 'elsewhere.test']]));
+
 // ---- 1. downloads ----
 check('no tap, no user load: not asked for', h.downloadTapped(null, 0, false) === false);
 check('typed or tapped navigation: asked for', h.downloadTapped(null, 0, true) === true);
