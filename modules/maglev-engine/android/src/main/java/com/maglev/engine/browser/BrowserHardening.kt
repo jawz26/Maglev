@@ -31,7 +31,7 @@ object NavRules {
     fun trustedJump(gesture: Boolean, nthInGesture: Int, inputAgeMs: Long?): Boolean =
         gesture && nthInGesture == 0 && inputAgeMs != null && inputAgeMs in 0..JUMP_MS
 
-    /** A switch applies to the normalized sending host. A tap can vouch for a link, but never for its server hops. */
+    /** A switch applies to the normalized sending site. A tap can vouch for a link, but never for its server hops. */
     fun blocksRedirect(
         sourceHost: String?,
         destinationHost: String?,
@@ -39,8 +39,8 @@ object NavRules {
         serverRedirect: Boolean,
         trustedTap: () -> Boolean,
     ): Boolean =
-        RegistrableHost.of(sourceHost) in blockedHosts &&
-            !RegistrableHost.same(sourceHost, destinationHost) &&
+        RegistrableHost.siteOf(sourceHost) in blockedHosts &&
+            !RegistrableHost.sameSite(sourceHost, destinationHost) &&
             (serverRedirect || !trustedTap())
 }
 

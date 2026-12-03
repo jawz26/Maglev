@@ -459,7 +459,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
     }
 
     fun setRedirectBlockHosts(hosts: List<String>) {
-        redirectBlockHosts = hosts.map(RegistrableHost::of).filter { it.isNotEmpty() }.toSet()
+        redirectBlockHosts = hosts.map(RegistrableHost::siteOf).filter { it.isNotEmpty() }.toSet()
     }
 
     /** Called after all props of an update are set. Loads the url prop when it changed. */

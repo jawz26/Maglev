@@ -43,6 +43,14 @@ class BrowserHardeningTest {
         assertTrue(NavRules.blocksRedirect(HttpsFirst.hostOf("http://[::1]/"), "elsewhere.test", setOf("::1"), true, unexpectedTapCheck))
     }
 
+    @Test fun redirectSwitchKeepsHostingServiceTenantsSeparate() {
+        val blocked = setOf("alice.github.io")
+        val noTap: () -> Boolean = { error("No tap check for a server hop") }
+        assertTrue(NavRules.blocksRedirect("go.alice.github.io", "bob.github.io", blocked, true, noTap))
+        assertFalse(NavRules.blocksRedirect("alice.github.io", "go.alice.github.io", blocked, true, noTap))
+        assertFalse(NavRules.blocksRedirect("bob.github.io", "elsewhere.test", blocked, true, noTap))
+    }
+
     // ---- back ----
     @Test fun backLandsOnTheNearestUserEntry() {
         assertEquals(2, BackRules.steps(listOf(true, true, false, false), 3))

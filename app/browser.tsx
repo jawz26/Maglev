@@ -58,6 +58,7 @@ import { flushTabs, recordVisit } from '../utils/history';
 import { isVideoPageUrl, isVideoSiteUrl } from '../utils/videoSites';
 import { activeTab, backTarget, getTab, isBlank, liveTabs, switcherOrder } from '../utils/browser/tabs';
 import * as popupsApi from '../utils/browser/popups';
+import { redirectSiteKey, setRedirectBlock } from '../utils/browser/siteRules';
 import {
   getPopups,
   getTabData,
@@ -878,11 +879,11 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const pageHost = page ? hostOf(page.url) : tab?.url ? hostOf(tab.url) : '';
   const idleText = page?.url || tab?.url ? pageHost : '';
   const allowedHere = isAllowedHost(prefs.allowAdsHosts, pageHost);
-  const redirectHost = popupsApi.registrablePart(pageHost);
+  const redirectHost = redirectSiteKey(pageHost);
   const redirectsBlockedHere = prefs.redirectBlockHosts.includes(redirectHost);
   const attempt = data.blockedRedirect;
   const currentRedirect = attempt && !data.crashed && !data.refused &&
-    prefs.redirectBlockHosts.includes(popupsApi.registrablePart(attempt.sourceUrl)) ? attempt : undefined;
+    prefs.redirectBlockHosts.includes(redirectSiteKey(attempt.sourceUrl)) ? attempt : undefined;
   const openRedirectOnce = () => {
     if (!currentRedirect?.canOpenOnce || activeIdRef.current !== activeId ||
         getData(activeId).blockedRedirect !== currentRedirect) return;
@@ -950,9 +951,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const setRedirectsBlocked = (blocked: boolean) => {
     if (!redirectHost) return;
     updateBrowserPrefs((p) => ({
-      redirectBlockHosts: blocked
-        ? popupsApi.addSiteHost(p.redirectBlockHosts, redirectHost)
-        : popupsApi.removeSiteHost(p.redirectBlockHosts, redirectHost),
+      redirectBlockHosts: setRedirectBlock(p.redirectBlockHosts, redirectHost, blocked),
     }));
   };
 

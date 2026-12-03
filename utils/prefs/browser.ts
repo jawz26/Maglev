@@ -5,7 +5,8 @@
 import { useSyncExternalStore } from 'react';
 import { kvGet, kvSet } from './kv.ts';
 import { SEARCH_ENGINES, type SearchEngine } from '../browserUrl.ts';
-import { normalizeSiteHost, registrablePart } from '../browser/popups.ts';
+import { normalizeSiteHost } from '../browser/popups.ts';
+import { redirectSiteKey } from '../browser/siteRules.ts';
 import { DEFAULT_FILTER_LISTS, STEVENBLACK_URL, migrateBlocklistUrls } from '../filters/catalog.ts';
 
 export { toBrowserUrl, SEARCH_ENGINES } from '../browserUrl.ts';
@@ -148,7 +149,7 @@ export function normalizeBrowserPrefs(raw: unknown): BrowserPrefs {
     popupPolicy: POPUP_POLICIES.includes(o.popupPolicy as PopupPolicy) ? (o.popupPolicy as PopupPolicy) : 'ask',
     popupAllowHosts: normalizeSiteList(o.popupAllowHosts),
     popupBlockHosts: normalizeSiteList(o.popupBlockHosts),
-    redirectBlockHosts: [...new Set(normalizeSiteList(o.redirectBlockHosts).map(registrablePart).filter(Boolean))],
+    redirectBlockHosts: [...new Set(strings(o.redirectBlockHosts).map(redirectSiteKey).filter(Boolean))],
     browserTextZoom: normalizeTextZoom(o.browserTextZoom),
     privateBrowsing: o.privateBrowsing === true,
     darkPages: o.darkPages !== false,

@@ -23,7 +23,7 @@ require('node:module').registerHooks({
   },
 });
 const h = require('../utils/browser/hardening.ts');
-const { configuredSiteHosts, popupOverride, popupOverridePatch } = require('../utils/browser/siteRules.ts');
+const { configuredSiteHosts, popupOverride, popupOverridePatch, redirectSiteKey, setRedirectBlock } = require('../utils/browser/siteRules.ts');
 
 {
   const rules = { popupAllowHosts: ['video.test'], popupBlockHosts: ['news.test'], redirectBlockHosts: ['news.test', 'shop.test'] };
@@ -33,6 +33,12 @@ const { configuredSiteHosts, popupOverride, popupOverridePatch } = require('../u
   check('a recorded block wins over an older pop-up allow entry',
     popupOverride({ ...rules, popupAllowHosts: ['news.test'] }, 'news.test') === 'block');
 }
+
+check('redirect settings group subdomains without grouping unrelated hosting tenants',
+  eq(['go.example.com', 'm.alice.github.io', 'bob.github.io', 'www.github.io', 'https://[::1]/'].map(redirectSiteKey),
+    ['example.com', 'alice.github.io', 'bob.github.io', 'www.github.io', '::1']));
+check('clearing a redirect rule only clears the selected site',
+  eq(setRedirectBlock(['alice.github.io', 'bob.github.io'], 'alice.github.io', false), ['bob.github.io']));
 
 // ---- 1. downloads ----
 check('no tap, no user load: not asked for', h.downloadTapped(null, 0, false) === false);
@@ -139,7 +145,7 @@ const browserProps = read('modules/maglev-engine/src/MaglevBrowser.tsx');
 const tab = read('components/browser/TabWebView.tsx');
 const browserModule = read('modules/maglev-engine/android/src/main/java/com/maglev/engine/MaglevEngineModule.kt');
 check('redirect switch: saved preferences tolerate older data and reach the native view',
-  /normalizeSiteList\(o.redirectBlockHosts\)\.map\(registrablePart\)/.test(browserPrefs) &&
+  /strings\(o.redirectBlockHosts\)\.map\(redirectSiteKey\)/.test(browserPrefs) &&
   /redirectBlockHosts=\{prefs.redirectBlockHosts\}/.test(screen) && /redirectBlockHosts=\{redirectBlockHosts\}/.test(tab) &&
   /redirectBlockHosts\?: string\[\]/.test(browserProps) && browserModule.includes('Prop("redirectBlockHosts")'));
 check('redirect switch: Kotlin checks the policy in the main-frame callback and emits the blocked event',

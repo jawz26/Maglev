@@ -6,8 +6,7 @@ import { Card, InputSheet, SettingsPage } from '../../components/settings/Settin
 import { FocusAnchor, rowKey } from '../../components/settings/settingsFocus';
 import { HostList } from '../../components/browser/HostList';
 import { ListRow } from '../../components/ui';
-import { registrablePart } from '../../utils/browser/popups';
-import { configuredSiteHosts, hostFromAddress, popupOverride } from '../../utils/browser/siteRules';
+import { configuredSiteHosts, hostFromAddress, popupOverride, redirectSiteKey } from '../../utils/browser/siteRules';
 import { useBrowserPrefs } from '../../utils/prefs/browser';
 
 export default function BrowserConfiguredSites() {
@@ -18,7 +17,7 @@ export default function BrowserConfiguredSites() {
   const openSite = (site: string) => router.push({ pathname: '/settings/browser-site-rules', params: { site } });
   const summary = (host: string) => {
     const popup = popupOverride(prefs, host);
-    const redirect = prefs.redirectBlockHosts.includes(registrablePart(host));
+    const redirect = prefs.redirectBlockHosts.includes(redirectSiteKey(host));
     return [
       popup === 'allow' ? copy.popupAllowed : null,
       popup === 'block' ? copy.popupBlocked : null,
