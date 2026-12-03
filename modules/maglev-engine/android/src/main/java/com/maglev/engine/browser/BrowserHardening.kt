@@ -39,7 +39,7 @@ object NavRules {
         serverRedirect: Boolean,
         trustedTap: () -> Boolean,
     ): Boolean =
-        PopupRules.normalizeSite(sourceHost?.removePrefix("www.")) in blockedHosts &&
+        RegistrableHost.of(sourceHost) in blockedHosts &&
             !RegistrableHost.same(sourceHost, destinationHost) &&
             (serverRedirect || !trustedTap())
 }

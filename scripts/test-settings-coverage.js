@@ -37,6 +37,8 @@ const ALLOW = {
   // Fixed choice lists whose options are each indexed (the stale check keeps them honest).
   "backup: copy.parts[part]": "restore parts, indexed as 'What to restore' entries",
   "browser-blocking: c.title": "pop-up choices, indexed as Ask, Block, Allow",
+  "browser-site-rules: Pop-ups": "per-site choice, indexed through the shared site manager",
+  "browser-site-rules: Block automatic redirects": "per-site choice, indexed through the shared site manager",
   "browser-privacy: copy.ranges[r]": "time ranges inside the Clear data sheet",
 };
 // Row component props that hold a user-facing label.

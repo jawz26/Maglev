@@ -31,7 +31,7 @@ async function main() {
   const { SETTINGS_INDEX, searchSettings, SYNONYM_GROUPS } = await import(pathToFileURL(indexPath).href);
 
   // Pages: every app/settings/*.tsx except redirects and host-parameterized detail screens must have at least one entry.
-  const paramPages = new Set(["browser-blocked-popups-site"]);
+  const paramPages = new Set(["browser-blocked-popups-site", "browser-site-rules"]);
   const settingsDir = path.join(root, "app/settings");
   const pages = fs
     .readdirSync(settingsDir)

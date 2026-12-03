@@ -85,7 +85,13 @@ export type BrowserPopupRequestEvent = { url: string; kind: PopupKind; sourceUrl
  * Refused under `block`, by the block list, or by the always-refuse rules. Count it and log it; never show a notice here.
  * `sourceUrl` is the page that tried to open `url`. `url` is '' when the view could not learn it.
  */
-export type BrowserPopupBlockedEvent = { url: string; kind: PopupKind; sourceUrl: string };
+export type BrowserPopupBlockedEvent = {
+  url: string;
+  kind: PopupKind;
+  sourceUrl: string;
+  /** Present when an opted-in site rule blocked the current-tab redirect. */
+  siteRedirect?: { canOpenOnce: boolean };
+};
 /** A long press on a link or an image. `url` is an absolute http(s) address or `magnet:`; `imageUrl` an absolute http(s) address. */
 export type BrowserLongPressEvent = {
   kind: 'link' | 'image' | 'imageLink';

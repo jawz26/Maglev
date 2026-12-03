@@ -35,7 +35,8 @@ class BrowserHardeningTest {
         val blocked = setOf("example.com")
         val unexpectedTapCheck: () -> Boolean = { error("No redirect check for this navigation") }
         assertFalse(NavRules.blocksRedirect("example.com", "m.example.com", blocked, false, unexpectedTapCheck))
-        assertFalse(NavRules.blocksRedirect("other.example.com", "elsewhere.test", blocked, true, unexpectedTapCheck))
+        assertTrue(NavRules.blocksRedirect("go.example.com", "elsewhere.test", blocked, true, unexpectedTapCheck))
+        assertFalse(NavRules.blocksRedirect("example.com", "go.example.com", blocked, true, unexpectedTapCheck))
         assertFalse(NavRules.blocksRedirect("elsewhere.test", "example.com", blocked, true, unexpectedTapCheck))
         assertFalse(NavRules.blocksRedirect("example.com", "elsewhere.test", emptySet(), true, unexpectedTapCheck))
         assertFalse(NavRules.blocksRedirect(null, "elsewhere.test", blocked, true, unexpectedTapCheck))

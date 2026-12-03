@@ -1,35 +1,50 @@
 ---- MODULE Redirects ----
-CONSTANTS Sites, BlockServer
-VARIABLES blocked, last
-vars == <<blocked, last>>
+CONSTANTS Root, Subdomain, Outside, TrustServerAfterTap, MatchSite
+VARIABLES blocked, current, last
+vars == <<blocked, current, last>>
 
-Events == {"tap", "script", "server"}
-AnySite == CHOOSE site \in Sites: TRUE
-NoEvent == [from |-> AnySite, to |-> AnySite, event |-> "none", stop |-> FALSE]
+Hosts == {Root, Subdomain, Outside}
+Sites == {Root, Outside}
+Site(host) == IF host = Subdomain THEN Root ELSE host
+Idle == [from |-> Root, to |-> Root, kind |-> "none", stopped |-> FALSE]
+
 Init == /\ blocked = {}
-        /\ last = NoEvent
+        /\ current \in Hosts
+        /\ last = Idle
 
-Toggle(site) ==
+SetRule(site) ==
     /\ blocked' = IF site \in blocked THEN blocked \ {site} ELSE blocked \cup {site}
-    /\ last' = NoEvent
+    /\ last' = Idle
+    /\ UNCHANGED current
 
-Navigate(from, to, event) ==
-    LET stop == from \in blocked /\ from # to
-                /\ (event = "script" \/ (BlockServer /\ event = "server"))
-    IN /\ last' = [from |-> from, to |-> to, event |-> event, stop |-> stop]
+Navigate(to, kind) ==
+    LET sourceKey == IF MatchSite THEN Site(current) ELSE current
+        automatic == kind = "script" \/
+                     (kind = "server" /\ ~(TrustServerAfterTap /\ last.kind = "tap"))
+        stopped == sourceKey \in blocked /\ Site(current) # Site(to) /\ automatic
+    IN /\ last' = [from |-> current, to |-> to, kind |-> kind, stopped |-> stopped]
+       /\ current' = IF stopped THEN current ELSE to
        /\ UNCHANGED blocked
 
-Next == \/ \E site \in Sites: Toggle(site)
-        \/ \E from, to \in Sites, event \in Events: Navigate(from, to, event)
+OpenOnce ==
+    /\ last.stopped
+    /\ current' = last.to
+    /\ last' = [last EXCEPT !.kind = "once", !.stopped = FALSE]
+    /\ UNCHANGED blocked
+
+Next == \/ \E s \in Sites : SetRule(s)
+        \/ \E h \in Hosts, k \in {"tap", "script", "server"} : Navigate(h, k)
+        \/ OpenOnce
 
 Spec == Init /\ [][Next]_vars
 
 AutomaticRedirectsBlocked ==
-    IF last.event = "none" THEN TRUE
-    ELSE (last.from \in blocked /\ last.from # last.to /\ last.event # "tap") => last.stop
+    (last.kind \in {"script", "server"} /\ Site(last.from) \in blocked /\ Site(last.from) # Site(last.to))
+        => last.stopped
 
 OtherNavigationKeepsItsRules ==
-    IF last.event = "none" THEN TRUE
-    ELSE (last.from \notin blocked \/ last.from = last.to \/ last.event = "tap") => ~last.stop
+    (last.kind \in {"tap", "once"} \/ Site(last.from) \notin blocked \/ Site(last.from) = Site(last.to))
+        => ~last.stopped
 
+StoppedHopDoesNotAdvance == last.stopped => current = last.from
 ====

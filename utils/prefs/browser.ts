@@ -5,7 +5,7 @@
 import { useSyncExternalStore } from 'react';
 import { kvGet, kvSet } from './kv.ts';
 import { SEARCH_ENGINES, type SearchEngine } from '../browserUrl.ts';
-import { normalizeSiteHost } from '../browser/popups.ts';
+import { normalizeSiteHost, registrablePart } from '../browser/popups.ts';
 
 export { toBrowserUrl, SEARCH_ENGINES } from '../browserUrl.ts';
 export type { SearchEngine, BrowserTarget } from '../browserUrl.ts';
@@ -38,7 +38,7 @@ export interface BrowserPrefs {
    * policy (utils/browser/popups.ts `decideNewWindow`). Set by the card's Block button and Settings › Blocked pop-ups.
    */
   popupBlockHosts: string[];
-  /** Sites blocked from sending automatic redirects to other sites, matched by normalized host. */
+  /** Sites blocked from sending automatic redirects to other sites, matched by site key. */
   redirectBlockHosts: string[];
   /** Page text size in percent. Always one of the values `normalizeTextZoom` returns. */
   browserTextZoom: number;
@@ -139,7 +139,7 @@ export function normalizeBrowserPrefs(raw: unknown): BrowserPrefs {
     popupPolicy: POPUP_POLICIES.includes(o.popupPolicy as PopupPolicy) ? (o.popupPolicy as PopupPolicy) : 'ask',
     popupAllowHosts: normalizeSiteList(o.popupAllowHosts),
     popupBlockHosts: normalizeSiteList(o.popupBlockHosts),
-    redirectBlockHosts: normalizeSiteList(o.redirectBlockHosts),
+    redirectBlockHosts: [...new Set(normalizeSiteList(o.redirectBlockHosts).map(registrablePart).filter(Boolean))],
     browserTextZoom: normalizeTextZoom(o.browserTextZoom),
     privateBrowsing: o.privateBrowsing === true,
     darkPages: o.darkPages !== false,

@@ -328,6 +328,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
       patch(id, (d) => {
         d.crashed = false;
         d.refused = null;
+        d.blockedRedirect = undefined;
       });
       if (isBlank(cur)) {
         if (fromLink) linkTabs.current.add(id);
@@ -530,13 +531,14 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
     if (!cur) return false;
     const next = backTarget(cur, activeId, !!page?.canGoBack);
     if (next === 'goBack') {
+      patch(activeId, (d) => { d.blockedRedirect = undefined; });
       view()?.goBack();
       return true;
     }
     if (next === 'leave') return false;
     tabs.close(activeId);
     return true;
-  }, [editing, leaveEditing, findOpen, closeFind, switcherOpen, linkTarget, mediaHit, prompt, popupDismiss, tabs, activeId, page?.canGoBack, view]);
+  }, [editing, leaveEditing, findOpen, closeFind, switcherOpen, linkTarget, mediaHit, prompt, popupDismiss, tabs, activeId, page?.canGoBack, view, patch]);
   useFocusEffect(
     useCallback(() => {
       setViewOwner(instanceId);
@@ -631,6 +633,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
         if (e.loading) {
           d.crashed = false;
           d.refused = null;
+          if (e.url !== d.lastUrl) d.blockedRedirect = undefined;
         }
         skipRecord = d.crashed || d.refused != null;
         if (e.url !== d.lastUrl) {
@@ -712,6 +715,12 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
       // The link and its source site go to the blocked pop-ups log (never in Private browsing). A pop-up refused
       // past the capture cap has no address yet: it is counted, but a row with no link would be useless.
       if (e.url) {
+        if (e.siteRedirect) {
+          const { url, sourceUrl, siteRedirect } = e;
+          patch(id, (d) => {
+            d.blockedRedirect = { url, sourceUrl, canOpenOnce: siteRedirect.canOpenOnce };
+          });
+        }
         recordPopupBlockStored({ sourceUrl: e.sourceUrl, url: e.url, kind: e.kind, at: Date.now() }, getBrowserPrefs().privateBrowsing);
       }
     },
@@ -854,8 +863,20 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const pageHost = page ? hostOf(page.url) : tab?.url ? hostOf(tab.url) : '';
   const idleText = page?.url || tab?.url ? pageHost : '';
   const allowedHere = isAllowedHost(prefs.allowAdsHosts, pageHost);
-  const redirectHost = popupsApi.normalizeSiteHost(pageHost);
+  const redirectHost = popupsApi.registrablePart(pageHost);
   const redirectsBlockedHere = prefs.redirectBlockHosts.includes(redirectHost);
+  const attempt = data.blockedRedirect;
+  const currentRedirect = attempt && !data.crashed && !data.refused &&
+    prefs.redirectBlockHosts.includes(popupsApi.registrablePart(attempt.sourceUrl)) ? attempt : undefined;
+  const openRedirectOnce = () => {
+    if (!currentRedirect?.canOpenOnce || activeIdRef.current !== activeId ||
+        getData(activeId).blockedRedirect !== currentRedirect) return;
+    const nativeView = view(activeId);
+    if (!nativeView) return;
+    patch(activeId, (d) => { d.blockedRedirect = undefined; });
+    setSiteOpen(false);
+    void nativeView.followRedirect(currentRedirect.url).catch(() => {});
+  };
   const popupsAllowedHere = hostAllowed(pageHost, prefs.popupAllowHosts);
   const popupsBlockedAtSite = hostAllowed(pageHost, prefs.popupBlockHosts);
   const popupsBlockedHere = popupsApi.blockedOnPage(popups, activeId);
@@ -893,6 +914,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
 
   // The site's pop-up choice. A site is in at most one of the two lists.
   const popupSiteMode: PopupSiteMode = popupsBlockedAtSite ? 'block' : popupsAllowedHere ? 'allow' : 'ask';
+  const effectivePopupMode = popupSiteMode === 'ask' ? prefs.popupPolicy : popupSiteMode;
   const pageUrl = page?.url ?? tab?.url ?? '';
   const pageTitle = page?.title ?? tab?.title ?? '';
   const isWebPage = /^https?:\/\//i.test(page?.url ?? '');
@@ -901,7 +923,7 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
   const blockedHereTotal = blocked + popupsBlockedHere;
   const siteSummary = [
     prefs.adBlock ? (allowedHere ? pageMenuCopy.adsAllowed : pageMenuCopy.adsBlocked) : null,
-    pageMenuCopy.popupsSummary(popupSiteMode === 'allow' ? 'Allow' : popupSiteMode === 'block' ? 'Block' : 'Ask'),
+    pageMenuCopy.popupsSummary(effectivePopupMode === 'allow' ? 'Allow' : effectivePopupMode === 'block' ? 'Block' : 'Ask'),
     blockedHereTotal > 0 ? pageMenuCopy.blockedHere(blockedHereTotal) : null,
   ]
     .filter(Boolean)
@@ -1045,18 +1067,27 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
             </PressableScale>
           ) : null}
           {/* A still tap opens Site settings. Like the tab count and ⋮, it is a gesture-handler press, so a swipe that starts here still switches tabs. */}
-          {page?.url ? (
+          {page?.url || currentRedirect ? (
             <Pressable
               onPress={() => {
                 haptic('select');
                 setSiteOpen(true);
               }}
               accessibilityRole="button"
-              accessibilityLabel={`${siteSheetCopy.padlockLabel}, ${page.secure ? siteSheetCopy.secure : siteSheetCopy.notSecure}`}
+              accessibilityLabel={[
+                siteSheetCopy.padlockLabel,
+                page?.url ? (page.secure ? siteSheetCopy.secure : siteSheetCopy.notSecure) : null,
+                currentRedirect ? siteSheetCopy.redirectBlocked : null,
+              ].filter(Boolean).join(', ')}
               hitSlop={{ top: 0, bottom: 0, left: 10, right: 10 }}
-              style={styles.padlock}
+              style={[styles.padlock, currentRedirect && styles.redirectControl]}
             >
-              <PixelIcon name={page.secure ? 'lock' : 'warning'} size={16} color={page.secure ? colors.textMuted : colors.warning} />
+              <PixelIcon
+                name={page?.url ? (page.secure ? 'lock' : 'warning') : 'shield'}
+                size={16}
+                color={page?.url && !page.secure ? colors.warning : colors.textMuted}
+              />
+              {currentRedirect ? <Text style={styles.redirectLabel}>{siteSheetCopy.redirectBlocked}</Text> : null}
             </Pressable>
           ) : null}
           {/* Idle, the address is a plain label that can never take focus. AddressSwipe's tap calls startEditing. */}
@@ -1363,8 +1394,10 @@ export default function BrowserScreen({ inTab = false }: { inTab?: boolean }) {
       <SiteSettingsSheet
         visible={siteOpen}
         onClose={() => setSiteOpen(false)}
-        host={pageHost}
-        secure={!!page?.secure}
+        host={pageHost || (currentRedirect ? hostOf(currentRedirect.sourceUrl) : '')}
+        secure={page?.url ? !!page.secure : undefined}
+        blockedRedirectHost={currentRedirect ? hostOf(currentRedirect.url) : undefined}
+        onOpenRedirect={currentRedirect?.canOpenOnce ? openRedirectOnce : undefined}
         adBlockOn={prefs.adBlock}
         adsAllowed={allowedHere}
         adsBlockedCount={blocked}
@@ -1437,6 +1470,8 @@ const makeStyles = (c: ThemeColors) =>
     },
     // A fixed 16×16 box centred in the bar, so the tappable icon lines up with the shield and lock beside it.
     padlock: { width: 24, height: touch.min, alignItems: 'center', justifyContent: 'center' },
+    redirectControl: { width: 'auto', flexDirection: 'row', gap: spacing.xs, paddingHorizontal: spacing.xs },
+    redirectLabel: { ...type.body, fontSize: type.size.xs, color: c.warning },
     savedIcon: { width: 16, height: 16, alignSelf: 'center', alignItems: 'center', justifyContent: 'center' },
     addressEditing: { borderColor: c.borderStrong },
     // While editing the bar is Back arrow, field, Clear: no tab count, no menu.

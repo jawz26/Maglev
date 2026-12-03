@@ -1,10 +1,11 @@
 # Per-site redirect blocking
 
-The switch controls automatic redirects from a site. The browser blocks redirects to another site when a configured site sends an HTTP redirect or starts a navigation without a trusted tap. The existing browser rules handle everything else. The native view reports every blocked redirect with the site that sent it.
+The switch is off by default. Turning it on blocks automatic cross-site hops from the selected site, including its subdomains. A direct tap and a same-site hop still follow the usual rules. A later server hop gets its own decision. The browser records the blocked destination and can open that GET address once without saving a preference. A private tab holds the action in memory.
 
 | Model action | Code |
 |---|---|
-| Toggle | Site settings switches the host in `redirectBlockHosts`. Browser preferences save the list and open tabs receive it as a view prop. |
-| Navigate | `NavRules.blocksRedirect` makes the decision in `MaglevBrowserView.shouldOverrideUrlLoading` using the source host, destination site and tap trust. |
+| SetRule | Site settings and Browser → Blocking → Sites with their own setting update the site keys in `redirectBlockHosts`. |
+| Navigate | `NavRules.blocksRedirect` checks the sending site and destination. The WebView carries the last allowed request as the source of the next server hop. |
+| OpenOnce | `followRedirect` loads the blocked GET address. The next hop still goes through the normal checks. |
 
-The model treats each site as one name and each navigation callback as one hop. It omits WebView, URL parsing and the pop-up rules the browser already applies. The passing design checks that both kinds of automatic cross-site redirect are blocked on opted-in sites and that the switch leaves other navigation to the existing rules. Allowing server redirects breaks the first rule when a configured site responds with an HTTP redirect.
+The model distinguishes hosts from sites and advances the current host only when a hop is allowed. `AllowsServer.cfg` gives a server hop the earlier tap's permission and fails the block rule. `MatchesHost.cfg` uses exact host matching and fails on a subdomain. The model leaves URL parsing, Android's callback details and the existing pop-up controls to their own checks.

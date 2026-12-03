@@ -11,6 +11,7 @@ import { FocusAnchor, rowKey } from '../../components/settings/settingsFocus';
 import type { PixelIconName } from '../../components/PixelIcon';
 import { blockedSiteRows, loadPopupLog, type PopupLog } from '../../utils/browser/popupLog';
 import { relativeTime } from '../../utils/feeds';
+import { configuredSiteHosts } from '../../utils/browser/siteRules';
 import { useBrowserPrefs, type PopupPolicy } from '../../utils/prefs/browser';
 
 const POPUP_CHOICES: { value: PopupPolicy; title: string; line: string; icon: PixelIconName }[] = [
@@ -92,13 +93,8 @@ export default function BrowserBlockingSettings() {
             onPress={() => router.push('/settings/browser-blocked-popups' as never)}
           />
           <ListRow
-            title={browserTabs.settings.allowedSites}
-            value={countText(prefs.popupAllowHosts.length)}
-            onPress={() => router.push('/settings/browser-popup-sites' as never)}
-          />
-          <ListRow
-            title={copy.redirectSites}
-            value={countText(prefs.redirectBlockHosts.length)}
+            title={copy.siteRules}
+            value={countText(configuredSiteHosts(prefs).length)}
             onPress={() => router.push('/settings/browser-redirect-sites')}
           />
         </Card>

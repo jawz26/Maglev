@@ -1,52 +1,54 @@
 import React, { useState } from 'react';
-import { Stack } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { browserSettingsCopy } from '../../constants/browserSettingsCopy';
 import { siteSheetCopy } from '../../constants/copy';
 import { Card, InputSheet, SettingsPage } from '../../components/settings/SettingsParts';
 import { FocusAnchor, rowKey } from '../../components/settings/settingsFocus';
 import { HostList } from '../../components/browser/HostList';
 import { ListRow } from '../../components/ui';
-import { addSiteHost, normalizeSiteHost, removeSiteHost } from '../../utils/browser/popups';
+import { registrablePart } from '../../utils/browser/popups';
+import { configuredSiteHosts, hostFromAddress, popupOverride } from '../../utils/browser/siteRules';
 import { useBrowserPrefs } from '../../utils/prefs/browser';
 
-function hostFromAddress(raw: string): string {
-  const site = /^(?:https?:\/\/)?(\[[a-f\d:.]+\]|[\w.-]+)(?::\d{1,5})?(?:[/?#][^\s\\]*)?$/i.exec(raw.trim());
-  return site ? normalizeSiteHost(site[1]) : '';
-}
-
-export default function BrowserRedirectSites() {
-  const [prefs, setPrefs] = useBrowserPrefs();
+export default function BrowserConfiguredSites() {
+  const [prefs] = useBrowserPrefs();
+  const router = useRouter();
   const [addOpen, setAddOpen] = useState(false);
-  const c = browserSettingsCopy.redirects;
+  const copy = browserSettingsCopy.siteRules;
+  const openSite = (site: string) => router.push({ pathname: '/settings/browser-site-rules', params: { site } });
+  const summary = (host: string) => {
+    const popup = popupOverride(prefs, host);
+    const redirect = prefs.redirectBlockHosts.includes(registrablePart(host));
+    return [
+      popup === 'allow' ? copy.popupAllowed : null,
+      popup === 'block' ? copy.popupBlocked : null,
+      redirect ? copy.redirectsBlocked : null,
+    ].filter(Boolean).join(' · ');
+  };
 
   return (
-    <SettingsPage title={browserSettingsCopy.blocking.redirectSites}>
+    <SettingsPage title={browserSettingsCopy.blocking.siteRules}>
       <Stack.Screen options={{ headerShown: false }} />
       <Card>
-        {/* The switch needs an active site. A search for it lands on the manager's Add site row. */}
         <FocusAnchor anchorKey={rowKey(siteSheetCopy.redirectToggle)}>
-          <ListRow icon="plus" title={c.addSite} onPress={() => setAddOpen(true)} />
+          <FocusAnchor anchorKey={rowKey(copy.popups)}>
+            <ListRow icon="plus" title={copy.add} onPress={() => setAddOpen(true)} />
+          </FocusAnchor>
         </FocusAnchor>
       </Card>
-      <HostList
-        hosts={prefs.redirectBlockHosts}
-        empty={{ icon: 'shield', ...c.empty }}
-        removeLabel={c.remove}
-        onRemove={(host) => setPrefs((p) => ({ redirectBlockHosts: removeSiteHost(p.redirectBlockHosts, host) }))}
-      />
+      <HostList hosts={configuredSiteHosts(prefs)} empty={{ icon: 'shield', ...copy.empty }} onOpen={openSite} subtitle={summary} />
       <InputSheet
         visible={addOpen}
-        title={c.addSite}
-        subtitle={c.addHint}
+        title={copy.add}
+        subtitle={copy.addHint}
         initial=""
         placeholder="example.com"
         submitLabel="Add"
-        validate={(raw) => (hostFromAddress(raw) ? null : c.invalidSite)}
+        validate={(raw) => (hostFromAddress(raw) ? null : copy.invalidSite)}
         onClose={() => setAddOpen(false)}
         onSubmit={(raw) => {
-          const host = hostFromAddress(raw);
-          setPrefs((p) => ({ redirectBlockHosts: addSiteHost(p.redirectBlockHosts, host) }));
           setAddOpen(false);
+          openSite(hostFromAddress(raw));
         }}
       />
     </SettingsPage>

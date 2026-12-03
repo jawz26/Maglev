@@ -430,7 +430,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
     }
 
     fun setRedirectBlockHosts(hosts: List<String>) {
-        redirectBlockHosts = hosts.map(PopupRules::normalizeSite).filter { it.isNotEmpty() }.toSet()
+        redirectBlockHosts = hosts.map(RegistrableHost::of).filter { it.isNotEmpty() }.toSet()
     }
 
     /** Called after all props of an update are set. Loads the url prop when it changed. */
@@ -1258,8 +1258,10 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
     private fun sourceUrl(): String = webView.url ?: curUrl
 
     /** onPopupBlocked {url, kind, sourceUrl}: sourceUrl is the page that tried to open the target. */
-    private fun emitBlocked(url: String, kind: String, source: String = sourceUrl()) {
-        onPopupBlocked(mapOf("url" to url, "kind" to kind, "sourceUrl" to source))
+    private fun emitBlocked(url: String, kind: String, source: String = sourceUrl(), canOpenSiteRedirectOnce: Boolean? = null) {
+        val event = mutableMapOf<String, Any?>("url" to url, "kind" to kind, "sourceUrl" to source)
+        if (canOpenSiteRedirectOnce != null) event["siteRedirect"] = mapOf("canOpenOnce" to canOpenSiteRedirectOnce)
+        onPopupBlocked(event)
     }
 
     private fun emitRequest(url: String, kind: String) {
@@ -1451,7 +1453,7 @@ class MaglevBrowserView(context: Context, appContext: AppContext) : ExpoView(con
                         HttpsFirst.hostOf(source), HttpsFirst.hostOf(uri.toString()), redirectBlockHosts, request.isRedirect,
                     ) { !untrustedTap }
                 ) {
-                    emitBlocked(uri.toString(), "redirect", source)
+                    emitBlocked(uri.toString(), "redirect", source, canOpenSiteRedirectOnce = request.method == "GET")
                     if (request.isRedirect) {
                         redirectInFlight = false
                         pendingUserNav = false
