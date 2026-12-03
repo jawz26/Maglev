@@ -269,8 +269,6 @@ CI also runs Rust unit tests and checks every engine build for `librqbit` symbol
 
 Read [CONTRIBUTING.md](CONTRIBUTING.md), the [handbook](handbook/README.md), and [DESIGN.md](DESIGN.md) before opening a pull request. Report bugs via **About → Report a bug** or the [bug form](https://github.com/Kaos599/Maglev/issues/new?template=bug.yml), and security issues via [Security Advisories](https://github.com/Kaos599/Maglev/security/advisories/new) ([SECURITY.md](SECURITY.md)). All participants follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-Much of Maglev's code is written by AI agents from the maintainer's specs. Every change is reviewed by the maintainer, and contract tests decide what ships.
-
 ## Disclaimer
 
 Maglev does not host, store, or distribute any content. Search queries third-party public indexes, the browser talks only to sites you open and your configured block lists, and the optional assistant sends messages to OpenRouter only when you use it.
@@ -281,7 +279,9 @@ Maglev does not host, store, or distribute any content. Search queries third-par
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) for video site extraction
 - [Bazarr+](https://github.com/LavX/bazarr-provider-catalog) (MIT) for subtitle provider ports
 - [Pixelarticons](https://github.com/halfmage/pixelarticons) (MIT) for icons
-- [StevenBlack/hosts](https://github.com/StevenBlack/hosts) (MIT) for the built-in block list (`node scripts/build-blocklist.js`)
+- [adblock-rust](https://github.com/brave/adblock-rust) (MPL-2.0) for the browser's filter engine
+- [EasyList and EasyPrivacy](https://easylist.to/) (GPL-3.0) and [uBlock Origin's lists](https://github.com/uBlockOrigin/uAssets) (GPL-3.0), bundled by `node scripts/build-filter-lists.js`
+- [StevenBlack/hosts](https://github.com/StevenBlack/hosts) (MIT), an optional filter list
 
 ## License
 
