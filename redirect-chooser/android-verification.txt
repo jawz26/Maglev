@@ -1,0 +1,39 @@
+RUN startup
+PASS Maglev PR is ready on the dedicated emulator.
+RUN defaults
+PASS A fresh installation starts with automatic redirect blocking off for an unconfigured site.
+RUN toggle
+PASS Off follows HTTP redirects. On shows a quiet toolbar label and a single eligible choice.
+RUN inline_toggle
+PASS Turning the switch off from the open sheet clears earlier choices immediately. Turning it on again does not resurrect them.
+RUN chooser
+PASS Duplicate attempts share a row. Same-host paths differ. A later host preserves the selected path. Open once requests only that path, saves no exception and leaves the ordinary log available.
+RUN query
+PASS Attempts to the same host and path with different parameters are distinct. Open once requests only the selected one.
+RUN saved
+PASS Always allow kept the shown selection when a later redirect arrived, saved only the selected host pair across restart, and stopped allowing it after removal.
+RUN private
+PASS Private browsing can choose and open a path once, with no save action or new history item in Blocked links.
+RUN lifecycle
+PASS A second tab has no first-tab attempts. Returning restores the original label. Reload and a changed page clear previous choices. A jump to a section keeps them.
+RUN browser
+PASS Direct links, same-site hops and tapped pop-ups continue normally. The cross-site hop after a same-site login is recoverable. Turning off the rule restores it.
+RUN popup
+PASS An automatic new window prompts under the separate pop-up setting while redirect blocking is on.
+RUN manual
+PASS A manually pasted URL keeps the www host. The exact destination follows, the root stays blocked, and turning the site rule off clears the saved pair.
+RUN gpc
+PASS The Global Privacy Control header remains present on a typed load and the chosen Open once request.
+RUN live
+PASS BBB short link follows with toggle off, stops when on, and Open once and the direct watch address reach YouTube
+PASS IANA's tapped RFC redirect stops and can open once, while its direct link to ICANN works with the toggle on
+PASS turning IANA's switch off restores the tapped RFC redirect
+RUN app
+PASS Telegram installed: the ordinary app policy governs switch-off, switch-on adds the quiet chooser row, and a direct tap opens Telegram in both cases.
+PASS Telegram absent: the regular button keeps Maglev in front and the site's Preview channel opens the public web page with the setting both ways.
+RUN fallback
+PASS An explicit tap on an app link with a same-site web fallback works when that app is absent, with the site setting on and off.
+RUN search
+PASS Settings search finds the visible switch name and opens the site manager.
+RUN certificate
+PASS With redirect blocking off, the target certificate refusal is visible. With blocking on, the chooser stops the hop and Open once still enforces its certificate.

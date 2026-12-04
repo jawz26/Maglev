@@ -1,0 +1,5 @@
+versionName=1.4-pr.21
+27-app-installed-direct-tap-off: foreground package org.telegram.messenger.web
+27-app-installed-direct-tap-on: foreground package org.telegram.messenger.web
+PASS Telegram installed: the ordinary app policy governs switch-off, switch-on adds the quiet chooser row, and a direct tap opens Telegram in both cases.
+PASS Telegram absent: the regular button keeps Maglev in front and the site's Preview channel opens the public web page with the setting both ways.
