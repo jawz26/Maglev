@@ -140,6 +140,7 @@ export type MaglevBrowserProps = {
   popupBlockHosts?: string[];
   /** Sites blocked from sending automatic redirects to other sites. */
   redirectBlockHosts?: string[];
+  redirectAllowPairs?: [string, string][];
   adBlock?: boolean;
   allowAdsHosts?: string[];
   desktopMode?: boolean;
@@ -221,6 +222,7 @@ type NativeProps = {
   popupAllowHosts?: string[];
   popupBlockHosts?: string[];
   redirectBlockHosts?: string[];
+  redirectAllowPairs?: [string, string][];
   adBlock?: boolean;
   allowAdsHosts?: string[];
   desktopMode?: boolean;

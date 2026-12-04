@@ -40,6 +40,19 @@ check('redirect settings group subdomains without grouping unrelated hosting ten
 check('clearing a redirect rule only clears the selected site',
   eq(setRedirectBlock(['alice.github.io', 'bob.github.io'], 'alice.github.io', false), ['bob.github.io']));
 
+const { normalizeRedirectPairs } = require('../utils/browser/redirects.ts');
+check('redirect exceptions keep exact sending subdomains and drop pairs for sites with the switch off',
+  eq(normalizeRedirectPairs([
+    ['https://go.example.com/login', 'https://idp.test/start'],
+    ['GO.EXAMPLE.COM', 'idp.test'],
+    ['example.com', 'idp.test'],
+    ['another.test', 'idp.test'],
+    ['go.example.com', 'same.example.com'],
+  ], ['example.com']), [['go.example.com', 'idp.test'], ['example.com', 'idp.test']]));
+check('redirect exception normalization keeps a shared hosting tenant exact',
+  eq(normalizeRedirectPairs([['www.github.io', 'elsewhere.test']], ['www.github.io']),
+    [['www.github.io', 'elsewhere.test']]));
+
 // ---- 1. downloads ----
 check('no tap, no user load: not asked for', h.downloadTapped(null, 0, false) === false);
 check('typed or tapped navigation: asked for', h.downloadTapped(null, 0, true) === true);
@@ -160,6 +173,8 @@ check('both app-link entry points check a web fallback before loading it',
   /fun openApp\([\s\S]+?blockAppFallback\(fallback, source\)[\s\S]+?"fallbackBlocked"/.test(view) &&
   /fun handleAppNavigation\([\s\S]+?!blockAppFallback\(fb, source\)[\s\S]+?loadMainFrame\(fb\)/.test(view) &&
   /fun blockAppFallback\([\s\S]+?NavRules\.blocksRedirect[\s\S]+?stopSiteRedirect\(url, "redirect", source, canOpenOnce = true/.test(view));
+check('saved destinations use the exact pair for app fallbacks as well as in-tab hops',
+  /fun blockAppFallback\([\s\S]+?NavRules\.allowsRedirect\(from, to, redirectBlockHosts, redirectAllowPairs\)[\s\S]+?NavRules\.blocksRedirect/.test(view));
 check('the main-frame filter receives the navigation state and the redirect rules share one tap decision',
   /pendingUserNav = request\.hasGesture\(\)[\s\S]+?mainFrameRefusal\(uri, asked = pendingUserNav && !request\.isRedirect\)/.test(mainOverride) &&
   (mainOverride.match(/trustTap\(/g) ?? []).length === 1);
