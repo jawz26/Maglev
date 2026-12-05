@@ -1,0 +1,62 @@
+{
+  "run": 47450741215,
+  "sourceCommit": "1eafcf1c69e83f28998c0095dbed7dd458df4aeb",
+  "attempt": 1,
+  "conclusion": "success",
+  "headSha": "dad40c91170fe4d2f732f208416b59fa21918422",
+  "jobs": [
+    {
+      "conclusion": "success",
+      "name": "Contract tests"
+    },
+    {
+      "conclusion": "success",
+      "name": "Rust tests (no JNI feature)"
+    },
+    {
+      "conclusion": "success",
+      "name": "Models"
+    },
+    {
+      "conclusion": "success",
+      "name": "JS checks (typecheck, tests, assistant eval)"
+    },
+    {
+      "conclusion": "success",
+      "name": "Rust Android / Plan ABIs"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Reuse pull request APKs"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Legacy updaters still reach the next release"
+    },
+    {
+      "conclusion": "success",
+      "name": "Rust Android / Build x86_64"
+    },
+    {
+      "conclusion": "success",
+      "name": "Rust Android / Build arm64-v8a"
+    },
+    {
+      "conclusion": "success",
+      "name": "Build APK"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Build app bundle (Accrescent APK set)"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Sign with the release key"
+    },
+    {
+      "conclusion": "skipped",
+      "name": "Prune old caches"
+    }
+  ],
+  "status": "completed"
+}

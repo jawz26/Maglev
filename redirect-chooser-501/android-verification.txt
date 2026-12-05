@@ -1,0 +1,47 @@
+RUN startup
+PASS Maglev PR is ready on the dedicated emulator.
+RUN app_with_filters
+Maglev fixes: ['Sign-in pop-ups and "open in app" banners other lists miss.', '11 rules · Updated just now']
+AdGuard – Cookie Notices: ['20,937 rules · Updated just now']
+PASS Fresh install has #501’s Maglev fixes and AdGuard Cookie Notices enabled with rules loaded.
+Telegram direct tap with redirect blocking off: foreground package org.telegram.messenger.web
+Telegram direct tap with redirect blocking on: foreground package org.telegram.messenger.web
+PASS Telegram installed: the ordinary app policy governs switch-off, switch-on adds the quiet chooser row, and a direct tap opens Telegram in both cases.
+PASS Telegram absent: the regular button keeps Maglev in front and the site's Preview channel opens the public web page with the setting both ways.
+Maglev fixes: ['Sign-in pop-ups and "open in app" banners other lists miss.', '11 rules · Updated 3 min ago']
+AdGuard – Cookie Notices: ['20,937 rules · Updated 4 min ago']
+PASS Telegram matrix completed with #501’s filters active before and after the run.
+RUN defaults
+PASS A fresh installation starts with automatic redirect blocking off for an unconfigured site.
+RUN toggle
+PASS Off follows HTTP redirects. On shows a quiet toolbar label and a single eligible choice.
+RUN inline_toggle
+PASS Turning the switch off from the open sheet clears earlier choices immediately. Turning it on again does not resurrect them.
+RUN chooser
+PASS Duplicate attempts share a row. Same-host paths differ. A later host preserves the selected path. Open once requests only that path, saves no exception and leaves the ordinary log available.
+RUN query
+PASS Attempts to the same host and path with different parameters are distinct. Open once requests only the selected one.
+RUN private
+PASS Private browsing can choose and open a path once, with no save action or new history item in Blocked links.
+RUN lifecycle
+PASS A second tab has no first-tab attempts. Returning restores the original label. Reload and a changed page clear previous choices. A jump to a section keeps them.
+RUN browser
+PASS Direct links, same-site hops and tapped pop-ups continue normally. The cross-site hop after a same-site login is recoverable. Turning off the rule restores it.
+RUN popup
+PASS An automatic new window prompts under the separate pop-up setting while redirect blocking is on.
+RUN gpc
+PASS The Global Privacy Control header remains present on a typed load and the chosen Open once request.
+RUN live
+PASS BBB short link follows with toggle off, stops when on, and Open once and the direct watch address reach YouTube
+PASS IANA's tapped RFC redirect stops and can open once, while its direct link to ICANN works with the toggle on
+PASS turning IANA's switch off restores the tapped RFC redirect
+RUN fallback
+RUN fallback, search, and certificate retry after handling the existing app-link confirmation
+RUN startup
+PASS Maglev PR is ready on the dedicated emulator.
+RUN fallback
+PASS After the ordinary app-link confirmation, a direct tap reaches its same-site web fallback with Telegram absent and redirect blocking either on or off.
+RUN search
+PASS Settings search finds the visible switch name and opens the site manager.
+RUN certificate
+PASS With redirect blocking off, the target certificate refusal is visible. With blocking on, the chooser stops the hop and Open once still enforces its certificate.

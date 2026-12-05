@@ -1,0 +1,9 @@
+package: name='com.maglev.pr' versionCode='103994' versionName='1.4-pr.23' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+native-code: 'arm64-v8a'
+Signer #1 certificate SHA-256 digest: f37c9fbb12fc035de09fc526144e7907335eed199b4e685e3fff19618d748a98
+package: name='com.maglev.pr' versionCode='103993' versionName='1.4-pr.23' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+native-code: 'x86_64'
+Signer #1 certificate SHA-256 digest: f37c9fbb12fc035de09fc526144e7907335eed199b4e685e3fff19618d748a98
+ARM64 SHA-256: c470dab16e5323cb4fe1dad392e37224f6ebcfac1e2d6074dc2c8b0d13def0f6
+app-arm64-v8a-release.apk contains the bundled #501 Maglev fixes rules
+app-x86_64-release.apk contains the bundled #501 Maglev fixes rules
