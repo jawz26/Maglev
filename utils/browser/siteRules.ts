@@ -42,9 +42,9 @@ export function popupOverridePatch(prefs: PopupRules, host: string, mode: PopupO
   };
 }
 
-export function hostFromAddress(raw: string): string {
+export function hostFromAddress(raw: string, exact = false): string {
   const match = /^(?:https?:\/\/)?(\[[a-f\d:.]+\]|[\w.-]+)(?::\d{1,5})?(?:[/?#][^\s\\]*)?$/i.exec(raw.trim());
   if (!match) return '';
   const host = hostFrom(match[1], true);
-  return SHARED_SUFFIXES.has(registrablePart(host)) ? host : normalizeSiteHost(host);
+  return exact || SHARED_SUFFIXES.has(registrablePart(host)) ? host : normalizeSiteHost(host);
 }

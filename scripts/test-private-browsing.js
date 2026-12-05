@@ -157,7 +157,11 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
   // ---- screen wiring ----
   const br = read('app/browser.tsx');
-  check('hosts are noted only while private (page, found files, downloads)', (br.match(/getBrowserPrefs\(\)\.privateBrowsing/g) || []).length === 4 && /privateSession\.note\(e\.url\)/.test(br) && /privateSession\.note\(it\.url\)/.test(br));
+  const guardedNotes = br.match(/if \(getBrowserPrefs\(\)\.privateBrowsing && !signInForTab\(id\)\) (?:for \([^)]+\) )?privateSession\.note\(/g) ?? [];
+  check('hosts are noted only while private (page, found files, downloads)',
+    guardedNotes.length === 3 && (br.match(/privateSession\.note\(/g) ?? []).length === guardedNotes.length);
+  check('private tabs cannot save a redirect exception', /if \(!pair \|\| getBrowserPrefs\(\)\.privateBrowsing\) return;/.test(br) &&
+    /onAllowRedirect=\{prefs\.privateBrowsing \? undefined :/.test(br));
   check('leaving the browser (unmount) wipes, tab-bar blur does not', /useEffect\(\s*\(\) => \{[\s\S]{0,200}mountedScreens \+= 1[\s\S]{0,500}privateSession\.wipe\(\)/.test(br) && !/useFocusEffect\(\s*useCallback\(\s*\(\) => \(\) => \{\s*setTimeout/.test(br));
   check('app start wipes a killed session', /privateSession\.wipe\(\)/.test(read('app/_layout.tsx')));
   const sess = read('utils/browser/privateSession.ts');
